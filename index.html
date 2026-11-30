@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Neurona real dentro del cerebro · simulador 3D</title>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<video id="cam" playsinline muted autoplay></video>
+<canvas id="c" tabindex="0" role="application" aria-label="Escena 3D de una neurona dentro del cerebro. Flechas para girar, más y menos para acercar, cero para reiniciar." aria-describedby="ayuda"></canvas>
+<div id="pines" role="group" aria-label="Partes de la neurona"></div>
+
+<header class="ui" id="hd">
+  <h1>Neurona real dentro del cerebro</h1>
+  <p id="ayuda">Toca los números para conocer cada parte. Arrastra para girar 360°. Con teclado: <kbd>Tab</kbd> recorre las partes, <kbd>Enter</kbd> abre, <kbd>Esc</kbd> cierra, flechas giran, <kbd>E</kbd> estimula, <kbd>L</kbd> lista, <kbd>V</kbd> cambia de vista.</p>
+</header>
+
+<section class="ui" id="monitor" aria-label="Monitor del voltaje de la neurona">
+  <div class="fila2"><strong>Voltaje de la neurona</strong><span id="monMv">−70 mV</span></div>
+  <canvas id="monCv" width="240" height="70" aria-hidden="true"></canvas>
+  <p id="monMsg">En reposo. Presiona «Estimular».</p>
+</section>
+
+<aside class="ui" id="lista" hidden aria-label="Lista de partes">
+  <h2>Partes</h2><ul id="listaUl"></ul>
+</aside>
+
+<section id="ventana" role="dialog" aria-labelledby="vTitulo" aria-describedby="vQue" tabindex="-1" hidden>
+  <header><span id="vTag" class="tag"></span><button id="vCerrar" type="button" aria-label="Cerrar ventana">✕</button></header>
+  <h2 id="vTitulo"></h2>
+  <p id="vQue"></p>
+  <h3>Qué hace</h3><p id="vFuncion"></p>
+  <h3>Dato curioso</h3><p id="vDato"></p>
+  <footer><button id="vAnt" type="button">‹ Anterior</button><span id="vPos"></span><button id="vSig" type="button">Siguiente ›</button></footer>
+</section>
+
+<p id="subtitulo" hidden></p>
+<button id="btnDetener" type="button" hidden>Detener (Esc)</button>
+<aside id="descarga" role="dialog" aria-label="Clip grabado" hidden>
+  <h2>Clip listo</h2>
+  <p>Descarga el video y, si quieres, los subtítulos para editarlos en tu programa de video.</p>
+  <div class="fila2b"><a id="dlVideo" class="boton" download="neurona-cerebro.webm">Descargar video (.webm)</a><a id="dlSrt" class="boton" download="neurona-cerebro.srt">Descargar subtítulos (.srt)</a><button id="descCerrar" type="button">Cerrar</button></div>
+</aside>
+<div id="nt" role="status"></div>
+<div id="estado" class="solo-lector" role="status" aria-live="polite"></div>
+
+<nav class="ui" id="ct" aria-label="Controles">
+  <select id="estilo" aria-label="Estilo visual">
+    <option value="n">Estilo neón</option>
+    <option value="a">Estilo anatómico</option>
+    <option value="f">Fluorescencia</option>
+    <option value="m">Microscopio</option>
+  </select>
+  <button id="btnVer" type="button">Ver cerebro</button>
+  <button id="btnEstimular" type="button">Estimular</button>
+  <button id="btnAuto" type="button" aria-pressed="false">Automático</button>
+  <button id="btnPartes" type="button" aria-expanded="false" aria-controls="lista">Partes</button>
+  <button id="btnReset" type="button">Reiniciar vista</button>
+  <button id="btnClip" type="button">Ver clip</button>
+  <button id="btnGrabar" type="button">Grabar clip</button>
+  <button id="btnRV" type="button">RV</button>
+  <button id="btnRA" type="button">RA</button>
+  <button id="btnFS" type="button">Pantalla completa</button>
+</nav>
+<button id="salir" type="button" hidden>Salir</button>
+
+<!-- Librerías (versiones fijas) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+
+<!-- Código propio: el orden importa -->
+<script src="js/data/neuronas.js"></script>
+<script src="js/data/cerebro.js"></script>
+<script src="js/config.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/materials.js"></script>
+<script src="js/swc.js"></script>
+<script src="js/partes.js"></script>
+<script src="js/cloud.js"></script>
+<script src="js/signals.js"></script>
+<script src="js/monitor.js"></script>
+<script src="js/effects.js"></script>
+<script src="js/info.js"></script>
+<script src="js/controls.js"></script>
+<script src="js/clip.js"></script>
+<script src="js/grabador.js"></script>
+<script src="js/xr.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
