@@ -21,14 +21,29 @@ NC.iniciarClip=function(){
     {txt:'De esta idea nacieron las redes neuronales artificiales.',dur:5,T:cero,D:600},
     {txt:'Neurona: NeuroMorpho.Org (0001) · Cerebro: modelo 3D · Visualización ilustrativa',estilo:'credito',dur:4,T:cero,D:620}
   ];
+  /* Texto que lee la voz en cada paso (puede ser más completo que el subtítulo) */
+  const VOZ=['Neurona real dentro del cerebro.',
+    'El cerebro humano contiene unos ochenta y seis mil millones de neuronas. Todas se comunican entre sí con señales eléctricas.',
+    'Cada punto brillante representa una neurona.',
+    'Acerquémonos a una neurona real, reconstruida en tres dimensiones a partir de datos científicos.',
+    'Las dendritas son sus antenas: reciben señales de otras neuronas.',
+    'Sobre ellas están las espinas dendríticas, donde se forman las sinapsis de entrada.',
+    'Cuando llegan varias señales, el soma, o cuerpo celular, las suma.',
+    'Si la suma supera el umbral, la neurona dispara un potencial de acción.',
+    'El impulso viaja por el axón hasta la sinapsis y activa a las neuronas vecinas.',
+    'Así se propaga la señal por toda la red de neuronas.',
+    'De esta idea nacieron las redes neuronales artificiales, que hoy impulsan la inteligencia artificial.',
+    'Visualización ilustrativa. Datos de la neurona: NeuroMorpho punto org.'];
+  pasos.forEach((p,k)=>p.voz=VOZ[k]||p.txt);
   function entrar(k){const p=pasos[k];if(i>=0)cues[cues.length-1].fin=tt;i=k;tp=0;if(p.vista)est.vista=p.vista;est.parte=p.parte||null;if(p.entrar)p.entrar();
-    est.cine={T:p.T(),D:p.D};actual={txt:p.txt,estilo:p.estilo||''};sub.textContent=p.txt;sub.className=p.estilo||'';sub.hidden=false;NC.anunciar(p.txt);cues.push({ini:tt,fin:tt+p.dur,txt:p.txt})}
+    est.cine={T:p.T(),D:p.D};actual={txt:p.txt,estilo:p.estilo||''};sub.textContent=p.txt;sub.className=p.estilo||'';sub.hidden=false;if(NC.voz.activa())NC.voz.hablar(p.voz);else NC.anunciar(p.txt);cues.push({ini:tt,fin:tt+p.dur,txt:p.txt,voz:p.voz})}
   function iniciar(fin){if(activo)return;guardado={vista:est.vista,zf:est.zf,rot:est.rot,q:NC.W.quaternion.clone(),auto:est.auto};alFinal=fin||null;activo=true;tt=0;cues=[];i=-1;est.rot=false;est.zf=1;est.auto=false;
-    NC.cerrarVentana();$('lista').hidden=true;document.body.classList.add('clip');$('btnDetener').hidden=false;entrar(0)}
+    NC.cerrarVentana();$('lista').hidden=true;document.body.classList.add('clip');NC.ajustarVista();$('btnDetener').hidden=false;entrar(0)}
   function detener(){if(!activo)return;activo=false;cues[cues.length-1].fin=tt;est.cine=null;est.orbita=null;est.parte=null;est.vista=guardado.vista;est.zf=guardado.zf;est.rot=guardado.rot;est.auto=guardado.auto;NC.W.quaternion.copy(guardado.q);
-    sub.hidden=true;document.body.classList.remove('clip');$('btnDetener').hidden=true;$('btnVer').textContent=est.vista=='neurona'?'Ver cerebro':'Ver neurona';const f=alFinal;alFinal=null;if(f)f()}
+    NC.voz.parar();sub.hidden=true;document.body.classList.remove('clip');NC.ajustarVista();$('btnDetener').hidden=true;$('btnVer').textContent=est.vista=='neurona'?'Ver cerebro':'Ver neurona';const f=alFinal;alFinal=null;if(f)f()}
   function actualizar(dt){if(!activo)return;tt+=dt;tp+=dt;const p=pasos[i];
     est.orbita={yaw:tt*.2,tilt:.12*Math.sin(tt*.3)};est.cine.T=p.T();                       // la cámara sigue a la parte y orbita despacio
-    if((tp>=p.dur&&(!p.hasta||p.hasta()))||tp>=(p.max||p.dur)){if(i+1<pasos.length)entrar(i+1);else detener()}}
+    const habla=NC.voz.hablando(),tope=(p.max||p.dur)+(NC.voz.activa()?8:0);       // con voz, cada paso espera a que termine de hablar
+    if((tp>=p.dur&&(!p.hasta||p.hasta())&&!habla)||tp>=tope){if(i+1<pasos.length)entrar(i+1);else detener()}}
   return{iniciar,detener,actualizar,activo:()=>activo,cues:()=>cues,actual:()=>actual,duracionMinima:pasos.reduce((a,p)=>a+p.dur,0)}};
 })(window.NC=window.NC||{});
