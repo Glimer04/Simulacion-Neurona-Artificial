@@ -36,7 +36,8 @@ NC.iniciarControles();const actualizarPines=NC.iniciarInfo(),actualizarMonitor=N
 
 /* el panel lateral ocupa espacio: la escena se centra en el área libre */
 NC.est.dashW=0;let offAplicado=-1;
-NC.ajustarVista=function(){const d=$('dash'),vis=!d.hidden&&innerWidth>760&&!document.body.classList.contains('clip')&&!document.body.classList.contains('inmersivo');
+NC.ajustarVista=function(){const d=$('dash'),cb=document.body.classList,clip=cb.contains('clip'),vis=!d.hidden&&innerWidth>760&&!clip&&!cb.contains('inmersivo');
+  d.style.display=clip?'none':'';                    // durante el clip el panel se oculta del todo (en celular tapaba la escena)
   NC.est.dashW=vis?d.offsetWidth:0;document.documentElement.style.setProperty('--dash',NC.est.dashW+'px')};
 function aplicarOffset(){const e=NC.est,off=(e.estereo||e.camAR)?0:e.dashW;if(off===offAplicado)return;offAplicado=off;
   if(off)cam.setViewOffset(innerWidth,innerHeight,off/2,0,innerWidth,innerHeight);else cam.clearViewOffset();cam.updateProjectionMatrix()}
@@ -57,8 +58,10 @@ rd.setAnimationLoop(now=>{
   curT.lerp(T,k);curD+=(D-curD)*k;tv+=((ver?1:0)-tv)*k;PV.position.copy(curT).multiplyScalar(-1);
   NC.nube.mat.uniforms.uOp.value=(NC.nube.opBase||.9)*lerp(1,.4,tv);NC.nube.fantasma.material.uniforms.uOp.value=lerp(.14,.04,tv);
   faro.material.opacity=(1-tv)*(.55+.35*Math.sin(t0*3));
-  NC.fogRango.set(curD*.55,curD*2.4);
-  if(!rd.xr.isPresenting)cam.position.z=curD*e.zf;
+  /* en pantallas verticales (celular) el cerebro no cabe a lo ancho: se aleja la cámara cuando se ve lejos (cerebro completo) */
+  const asp=innerWidth/innerHeight,fAn=(asp<.72&&!e.estereo)?Math.min(2.2,.72/asp):1,fa=1+(fAn-1)*NC.cl((curD-250)/250,0,1),dC=curD*fa;
+  NC.fogRango.set(dC*.55,dC*2.4);
+  if(!rd.xr.isPresenting)cam.position.z=dC*e.zf;
   if(e.orbita)W.quaternion.setFromEuler(EU.set(e.orbita.tilt,e.orbita.yaw,0,'YXZ'));else if(e.rot&&!rd.xr.isPresenting)W.quaternion.premultiply(QS.setFromAxisAngle(EJE,dt*.08));
   if(e.auto&&!e.cine){tAuto-=dt;if(tAuto<=0){NC.senales.estimular();tAuto=7}}
   NC.nube.actualizar(dt,!e.reducido);NC.senales.actualizar(dt,t0);actualizarMonitor(dt);
