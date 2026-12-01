@@ -32,9 +32,15 @@ faro.position.copy(hero.somaPos.clone().applyMatrix4(M));faro.frustumCulled=fals
 
 NC.efectos=NC.iniciarEfectos();
 let estilo='n';try{estilo=localStorage.getItem('estilo')||'n'}catch(e){}if(!NC.MODOS[estilo])estilo='n';NC.aplicarEstilo(estilo);
-NC.iniciarControles();const actualizarPines=NC.iniciarInfo(),actualizarMonitor=NC.iniciarMonitor();NC.iniciarXR();NC.clip=NC.iniciarClip();NC.grabador=NC.iniciarGrabador();
+NC.iniciarControles();const actualizarPines=NC.iniciarInfo(),actualizarMonitor=NC.iniciarMonitor();NC.iniciarXR();NC.voz=NC.iniciarVoz();NC.clip=NC.iniciarClip();NC.grabador=NC.iniciarGrabador();
 
-function ajustar(){rd.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();NC.efectos.tamano(innerWidth,innerHeight)}
+/* el panel lateral ocupa espacio: la escena se centra en el área libre */
+NC.est.dashW=0;let offAplicado=-1;
+NC.ajustarVista=function(){const d=$('dash'),vis=!d.hidden&&innerWidth>760&&!document.body.classList.contains('clip')&&!document.body.classList.contains('inmersivo');
+  NC.est.dashW=vis?d.offsetWidth:0;document.documentElement.style.setProperty('--dash',NC.est.dashW+'px')};
+function aplicarOffset(){const e=NC.est,off=(e.estereo||e.camAR)?0:e.dashW;if(off===offAplicado)return;offAplicado=off;
+  if(off)cam.setViewOffset(innerWidth,innerHeight,off/2,0,innerWidth,innerHeight);else cam.clearViewOffset();cam.updateProjectionMatrix()}
+function ajustar(){rd.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();NC.efectos.tamano(innerWidth,innerHeight);NC.ajustarVista();offAplicado=-1}
 addEventListener('resize',ajustar);ajustar();
 
 const QS=new THREE.Quaternion(),EU=new THREE.Euler(),EJE=V(0,1,0);let tv=1,curT=hero.G.position.clone(),curD=215,tAuto=6,ultimo=performance.now(),t0=0;
@@ -46,7 +52,7 @@ function dibujar(dt){const e=NC.est;
   if(NC.efectos.comp&&!e.camAR)NC.efectos.comp.render(dt);else rd.render(scene,cam)}
 
 rd.setAnimationLoop(now=>{
-  const dt=Math.min(.05,(now-ultimo)/1000);ultimo=now;t0+=dt;const e=NC.est;NC.clip.actualizar(dt);const ver=e.vista=='neurona',c=e.cine;
+  const dt=Math.min(.05,(now-ultimo)/1000);ultimo=now;t0+=dt;const e=NC.est;aplicarOffset();NC.clip.actualizar(dt);const ver=e.vista=='neurona',c=e.cine;
   const T=c?c.T:(ver?hero.G.position:V(0,0,0)),D=c?c.D:(ver?215:640),k=1-Math.exp(-dt*(c?1.6:3));
   curT.lerp(T,k);curD+=(D-curD)*k;tv+=((ver?1:0)-tv)*k;PV.position.copy(curT).multiplyScalar(-1);
   NC.nube.mat.uniforms.uOp.value=(NC.nube.opBase||.9)*lerp(1,.4,tv);NC.nube.fantasma.material.uniforms.uOp.value=lerp(.14,.04,tv);
