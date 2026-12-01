@@ -22,14 +22,39 @@ NC.iniciarXR=function(){
   addEventListener('deviceorientation',e=>{if(!(est.estereo||est.camAR)||e.alpha==null)return;
     eu.set(e.beta*rad,e.alpha*rad,-e.gamma*rad,'YXZ');qd.setFromEuler(eu).multiply(q1).multiply(qz.setFromAxisAngle(Z,-((screen.orientation&&screen.orientation.angle)||0)*rad));W.quaternion.copy(qd).invert()});
 
-  async function entrarEstereo(){await permiso();est.estereo=true;est.rot=false;document.body.classList.add('inmersivo');salir.hidden=false;
+  async function entrarEstereo(){await permiso();est.estereo=true;est.rot=false;document.body.classList.add('inmersivo');NC.ajustarVista();salir.hidden=false;
     try{await document.documentElement.requestFullscreen()}catch(e){}try{await screen.orientation.lock('landscape')}catch(e){}}
+
+  /* RA con cámara: se puede elegir cuál cámara usar (en muchos celulares la «trasera» por defecto es un lente oscuro o auxiliar) */
+  let camaras=[],camIdx=-1;const hd=$('hd'),btnCam=document.createElement('button');
+  btnCam.id='btnCam';btnCam.type='button';btnCam.hidden=true;btnCam.textContent='Cambiar cámara';
+  btnCam.style.cssText='position:fixed;z-index:6;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 60px)';
+  document.body.appendChild(btnCam);
+  const etiqueta=(d,i)=>{const n=(d.label||'').trim();return 'Cámara '+(i+1)+' de '+camaras.length+(n?' · '+n:'')};
+  function detener(){if(flujo){flujo.getTracks().forEach(t=>t.stop());flujo=null}video.srcObject=null}
+  async function abrir(restr){
+    detener();flujo=await navigator.mediaDevices.getUserMedia({video:restr,audio:false});
+    video.srcObject=flujo;video.style.display='block';try{await video.play()}catch(e){}}
+  async function listar(){
+    try{const ds=await navigator.mediaDevices.enumerateDevices();camaras=ds.filter(d=>d.kind=='videoinput');
+      const act=flujo&&flujo.getVideoTracks()[0],id=act&&act.getSettings&&act.getSettings().deviceId;
+      camIdx=Math.max(0,camaras.findIndex(d=>d.deviceId==id))}catch(e){camaras=[]}
+    btnCam.hidden=camaras.length<2}
+  async function cambiarCamara(){
+    if(camaras.length<2)return;camIdx=(camIdx+1)%camaras.length;const d=camaras[camIdx];
+    try{await abrir({deviceId:{exact:d.deviceId}});NC.aviso(etiqueta(d,camIdx));setTimeout(()=>{if(est.camAR)NC.aviso('')},3500)}
+    catch(e){NC.aviso('Esa cámara no se pudo abrir ('+e.message+'). Prueba con la siguiente.')}}
+  btnCam.onclick=cambiarCamara;
+
   async function entrarCamara(){
-    try{flujo=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false})}
+    try{await abrir({facingMode:{ideal:'environment'}})}
     catch(e){NC.aviso('No se pudo abrir la cámara ('+e.message+'). Revisa el permiso y abre la página con https.');return}
-    await permiso();video.srcObject=flujo;video.style.display='block';previo=est.estilo;est.camAR=true;est.rot=false;NC.aplicarEstilo('n');salir.hidden=false}
-  function salirTodo(){const eraCam=est.camAR;est.estereo=false;est.camAR=false;est.rot=true;document.body.classList.remove('inmersivo');salir.hidden=true;
-    if(flujo){flujo.getTracks().forEach(t=>t.stop());flujo=null}video.style.display='none';
+    await permiso();previo=est.estilo;est.camAR=true;est.rot=false;NC.aplicarEstilo('n');salir.hidden=false;
+    const dash=$('dash');if(!dash.hidden)$('dashToggle').click();          // el panel tapaba la cámara: se cierra (se vuelve a abrir con «Controles»)
+    hd.style.display='none';await listar();
+    if(camaras.length>1){NC.aviso('Si la imagen se ve oscura, toca «Cambiar cámara».');setTimeout(()=>{if(est.camAR)NC.aviso('')},5000)}}
+  function salirTodo(){const eraCam=est.camAR;est.estereo=false;est.camAR=false;est.rot=true;document.body.classList.remove('inmersivo');NC.ajustarVista();salir.hidden=true;
+    detener();video.style.display='none';btnCam.hidden=true;hd.style.display='';
     try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}try{screen.orientation.unlock()}catch(e){}
     if(eraCam)NC.aplicarEstilo(previo);NC.aviso('')}
 
