@@ -36,8 +36,8 @@ NC.iniciarControles();const actualizarPines=NC.iniciarInfo(),actualizarMonitor=N
 
 /* el panel lateral ocupa espacio: la escena se centra en el área libre */
 NC.est.dashW=0;let offAplicado=-1;
-NC.ajustarVista=function(){const d=$('dash'),cb=document.body.classList,clip=cb.contains('clip'),vis=!d.hidden&&innerWidth>760&&!clip&&!cb.contains('inmersivo');
-  d.style.display=clip?'none':'';                    // durante el clip el panel se oculta del todo (en celular tapaba la escena)
+NC.ajustarVista=function(){const d=$('dash'),cb=document.body.classList,clip=cb.contains('clip'),inm=cb.contains('inmersivo'),vis=!d.hidden&&innerWidth>760&&!clip&&!inm;
+  d.style.display=(clip||inm)?'none':'';             // durante el clip y en RV el panel se oculta del todo (en celular tapaba la escena)
   NC.est.dashW=vis?d.offsetWidth:0;document.documentElement.style.setProperty('--dash',NC.est.dashW+'px')};
 function aplicarOffset(){const e=NC.est,off=(e.estereo||e.camAR)?0:e.dashW;if(off===offAplicado)return;offAplicado=off;
   if(off)cam.setViewOffset(innerWidth,innerHeight,off/2,0,innerWidth,innerHeight);else cam.clearViewOffset();cam.updateProjectionMatrix()}
