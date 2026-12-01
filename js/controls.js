@@ -29,8 +29,11 @@ NC.iniciarControles=function(){
   $('btnVer').onclick=e=>{est.vista=est.vista=='neurona'?'cerebro':'neurona';est.zf=1;e.currentTarget.textContent=est.vista=='neurona'?'Ver cerebro':'Ver neurona';NC.anunciar(est.vista=='neurona'?'Vista de la neurona':'Vista del cerebro completo')};
   $('btnPartes').onclick=e=>{const l=$('lista'),abre=l.hidden;l.hidden=!abre;e.currentTarget.setAttribute('aria-expanded',abre);if(abre)l.querySelector('button').focus()};
   $('btnClip').onclick=()=>NC.clip.iniciar();
-  $('btnGrabar').onclick=()=>{if(NC.grabador.empezar())NC.clip.iniciar(()=>NC.grabador.parar())};
+  $('btnGrabar').onclick=async()=>{if(await NC.grabador.empezar())NC.clip.iniciar(()=>NC.grabador.parar())};
   $('btnDetener').onclick=()=>{NC.clip.detener();NC.grabador.parar()};
+  const dash=$('dash'),tg=$('dashToggle');dash.hidden=innerWidth<=760;
+  const rotular=()=>{tg.setAttribute('aria-expanded',!dash.hidden);tg.textContent=dash.hidden?'☰ Controles':'✕ Panel'};rotular();
+  tg.onclick=()=>{dash.hidden=!dash.hidden;rotular();NC.ajustarVista()};
   $('btnFS').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(x){}}};
 
 /* en la vista del cerebro, tocar la neurona (zona brillante) acerca la cámara */
